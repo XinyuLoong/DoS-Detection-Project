@@ -24,6 +24,8 @@ profile:
         - "event_uniqueness"
         - "time_dist"
         - "row_dup"
+        - "1_inter_arrival"
+        - "1_event_composition"
     - level: "l2"
       tests:
         - "flood_score"

@@ -13,6 +13,7 @@ import sys
 
 
 # ================= COMMON: Module loading ====================
+TEST_NAME = os.path.basename(os.path.dirname(__file__))
 TPATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../bin"))
 sys.path.insert(0, TPATH)
 
@@ -36,9 +37,9 @@ def run(profile_context, profile_report, level_name):
    """Analyze the shared input and return this test's standard result."""
 
    # ================= COMMON: Setup ==========================
+   test_name = get_info()["name"]
    config = tc.read_t_config(
-      profile_context.get("parameter_overrides", {}).get(tc.read_t_config()["info"]["name"]))
-   test_name = config["info"]["name"]
+      profile_context.get("parameter_overrides", {}).get(test_name))
    params = config["params"]
    df = profile_context["df"]
    stage = profile_context["stage"]
@@ -64,7 +65,8 @@ def run(profile_context, profile_report, level_name):
 
    # ============== OPTIONAL: Previous results =================
    # Declare dependencies in the YAML and schedule them before this test in
-   # profile_levels. The runner does not resolve dependencies automatically.
+   # profile_levels. The runner exits if a dependency is missing or late, but
+   # it does not check the dependency's status; do that here.
    # Example for a required event_uniqueness result:
    # previous = preport.get_test_result(profile_report, "event_uniqueness")
    # if previous is None or previous["status"] != "completed":

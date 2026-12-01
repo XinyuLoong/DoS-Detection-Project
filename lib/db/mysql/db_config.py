@@ -58,8 +58,8 @@ def read_db_config(verb):
       # check if value in list
       if dblib.db_config["backup"]["data_backup"] not in \
                   dblib.db_config["backup"]["data_backup_list"]:
-         print((f"Data backup method {dblib.db_config["backup"]["data_backup"]} "
-                f"not listed in {dblib.db_config["backup"]["data_backup_list"]}. Exiting"), 
+         print((f'Data backup method {dblib.db_config["backup"]["data_backup"]} '
+                f'not listed in {dblib.db_config["backup"]["data_backup_list"]}. Exiting'), 
                 file=sys.stderr)
          sys.exit(1)
       

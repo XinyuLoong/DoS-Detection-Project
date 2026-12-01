@@ -11,8 +11,7 @@ Copy this entire directory to create a new profiling test.
 
 1. Copy `lib/tests/_template` to `lib/tests/<new_test_name>` inside this project.
    Keep the same directory depth so the existing module paths work.
-2. Edit `etc/t_config.yaml` in the copy: set `info.name` to the directory name,
-   describe the test, and review `level`, `dependencies`, and `supports_iteration`.
+2. Edit `etc/t_config.yaml` in the copy: set `info.name` to the directory name, describe the test, and review `level`, `dependencies`, and `supports_iteration`.
    Add calculation parameters under `params`, or keep `params: {}`.
 3. In `t_config.py`, add checks for every parameter used by the algorithm.
    Retain the shared metadata and configuration checks.
@@ -31,6 +30,15 @@ Copy this entire directory to create a new profiling test.
 For example, to enable a completed test called `new_test`, append `new_test` to
 the `tests` list of its chosen level. Preserve the existing tests and their order.
 
+Check the result without reading data or running tests:
+
+```bash
+python3 bin/trim.py -l
+```
+
+It lists every test in `lib/tests` (directories starting with `_` are skipped)
+with its metadata and scheduled level, and reports dependency problems.
+
 ## Inputs available to `run()`
 
 | Input | Meaning |
@@ -47,9 +55,14 @@ the `tests` list of its chosen level. Preserve the existing tests and their orde
 | `profile_report` | Results already recorded by earlier tests. |
 | `level_name` | Actual execution level selected by the runner. |
 
-The runner currently checks the metadata name but does not use `info.level`,
-`dependencies`, or `supports_iteration` to schedule execution. Configure the
-actual order in `profile_levels`. If a previous result is required, use
+The runner runs tests in the order of `profile_levels`; it does not reorder them
+from `dependencies`. Before running, it checks the metadata name and enforces
+the declared dependencies: it exits if a test is scheduled twice, if a
+dependency is not an available test, is not scheduled, or is scheduled after the
+test that needs it, or if dependencies form a cycle. A test scheduled at a level
+other than its `info.level` only produces a warning (verbosity 1 or higher).
+`supports_iteration` is not used yet. The runner does not check a dependency's
+status at run time: if a previous result is required, use
 `preport.get_test_result()`, check its status, and handle missing fields explicitly.
 Use `get_metric()`, `get_feature()`, or `get_table()` to retrieve specific outputs;
 an absent result should not silently become a valid zero measurement.
@@ -81,5 +94,10 @@ directory, include the test name and stage in filenames, and close plot figures.
 - `event_uniqueness`: local threshold, clustering, and suspicious event patterns.
 - `time_dist`: timestamp prerequisites, skipped results, and time windows.
 - `flood_score`: reading earlier metrics, several parameters, and recommendations.
+- `1_event_uniqueness`, `1_inter_arrival`: per-event values scored with
+  `tlib.clustering_outlier_score()`, reported as suspicious `event` units.
+- `1_time_dist`, `1_event_composition`: per-time-bin values from
+  `tlib.make_time_bins()`, scored the same way, merged into suspicious
+  `time_window` units with `tlib.outlier_time_windows()`.
 
 this template's default `params` is empty, and it assumes no particular scoring formula, plotting library, or dependency.

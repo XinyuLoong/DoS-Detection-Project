@@ -197,7 +197,7 @@ def strat_block(info_df, nr):
       # pick only nr events, part of the block
       mlib.vprint(mlib.m_config["cli"]["trim_verb"],
            (f"Block Strategy: picking {nr} events out of a {nb} block "
-           f"using the {mlib.m_config["model"]["proc"]} procedure"), 1)
+           f'using the {mlib.m_config["model"]["proc"]} procedure'), 1)
       return nr, reorder_proc(idx_list, nr)
 
    else:

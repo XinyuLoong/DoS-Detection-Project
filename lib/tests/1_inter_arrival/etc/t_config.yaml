@@ -1,0 +1,14 @@
+info:
+  name: "1_inter_arrival"
+  level: "l1"
+  description: "Profile the inter-arrival gaps of each event pattern and find events repeating at a high rate."
+  dependencies: []
+  supports_iteration: true
+
+params:
+  # anomaly score threshold
+  ia_anom_cutoff_score: 7.0
+  # minimum occurrences for an event pattern to be analyzed (integer >= 2)
+  ia_min_occurrences: 10
+  # smallest median gap (timestamp units) used for the rate 1 / median gap
+  ia_gap_floor: 1

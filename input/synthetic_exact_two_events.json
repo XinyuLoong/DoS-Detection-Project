@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "timestamp_column": "updated",
+  "event_columns": [
+    "scope",
+    "source",
+    "field",
+    "value",
+    "signature"
+  ],
+  "reference_rows": 77000,
+  "total_rows": 11300,
+  "experiment_config": {
+    "seed": 42,
+    "timestamp_column": "updated",
+    "event_columns": [
+      "scope",
+      "source",
+      "field",
+      "value",
+      "signature"
+    ],
+    "background": {
+      "type": "normal",
+      "params": {
+        "n_rows": 10000
+      }
+    },
+    "attacks": [
+      {
+        "id": "attack_1",
+        "type": "exact",
+        "event_group": "target_a",
+        "params": {
+          "n_rows": 500,
+          "duration": 60,
+          "attack_start": null
+        }
+      },
+      {
+        "id": "attack_2",
+        "type": "exact",
+        "event_group": "target_b",
+        "params": {
+          "n_rows": 800,
+          "duration": 60,
+          "attack_start": null
+        }
+      }
+    ]
+  },
+  "background": {
+    "type": "normal",
+    "params": {
+      "n_rows": 10000
+    },
+    "generated_rows": 10000,
+    "metadata": {
+      "sampling": "with_replacement"
+    },
+    "warnings": []
+  },
+  "attacks": [
+    {
+      "type": "exact",
+      "params": {
+        "n_rows": 500,
+        "duration": 60,
+        "attack_start": null
+      },
+      "generated_rows": 500,
+      "metadata": {
+        "attack_start": 1711542438,
+        "attack_end_exclusive": 1711542498
+      },
+      "warnings": [],
+      "id": "attack_1",
+      "event_group": "target_a"
+    },
+    {
+      "type": "exact",
+      "params": {
+        "n_rows": 800,
+        "duration": 60,
+        "attack_start": null
+      },
+      "generated_rows": 800,
+      "metadata": {
+        "attack_start": 1697905038,
+        "attack_end_exclusive": 1697905098
+      },
+      "warnings": [],
+      "id": "attack_2",
+      "event_group": "target_b"
+    }
+  ],
+  "event_groups": [
+    {
+      "type": "exact",
+      "event_group": "target_a",
+      "selection_params": {},
+      "events": [
+        {
+          "scope": "hosts",
+          "source": "fdi775.sgzn.isa.kja",
+          "field": "loginfrom",
+          "value": "784.8.98.701",
+          "signature": "@784.8.771.19"
+        }
+      ],
+      "metadata": {}
+    },
+    {
+      "type": "exact",
+      "event_group": "target_b",
+      "selection_params": {},
+      "events": [
+        {
+          "scope": "hosts",
+          "source": "rksu.vney.isa.kja",
+          "field": "loginfrom",
+          "value": "738.82.776.734",
+          "signature": "@784.8.770.893"
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "input_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/history_scram-0f.csv",
+  "output_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/synthetic_exact_two_events.csv"
+}

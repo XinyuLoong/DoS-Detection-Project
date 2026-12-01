@@ -92,13 +92,22 @@ if __name__ == "__main__":
                help='custom filter for the dataset before trimming', default=[])
    parser.add_argument('-t', '--timestamp_column', type=str,
                help='timestamp column name', default='')
+   parser.add_argument('-l', '--list_tests', action='store_true',
+               help='list profile tests and check their dependencies, then exit')
    args = parser.parse_args()
    tlib.trim_config["cli"] = vars(args)
+   # trim.py options read by the shared input/output code; profiling never trims
+   for key, value in {"trim_model": "", "strategy_totrim": "total",
+                      "rows_totrim": 0, "frac_totrim": 0.0}.items():
+      tlib.trim_config["cli"].setdefault(key, value)
 
    #########################################################################
 
    # get configuration and perform checks
    tc.read_trim_config(tlib.trim_config["cli"]["trim_verb"])
+   # list profile tests and check dependencies without reading input
+   if tlib.trim_config["cli"]["list_tests"]:
+      sys.exit(prunner.print_profile_tests())
    # if no input file specified, exit
    if not tlib.trim_config["cli"]["input_dataset"]:
       sys.exit(0)

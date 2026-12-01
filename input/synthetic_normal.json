@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "timestamp_column": "updated",
+  "event_columns": [
+    "scope",
+    "source",
+    "field",
+    "value",
+    "signature"
+  ],
+  "reference_rows": 77000,
+  "total_rows": 10000,
+  "experiment_config": {
+    "seed": 42,
+    "timestamp_column": "updated",
+    "event_columns": [
+      "scope",
+      "source",
+      "field",
+      "value",
+      "signature"
+    ],
+    "background": {
+      "type": "normal",
+      "params": {
+        "n_rows": 10000
+      }
+    },
+    "attacks": []
+  },
+  "background": {
+    "type": "normal",
+    "params": {
+      "n_rows": 10000
+    },
+    "generated_rows": 10000,
+    "metadata": {
+      "sampling": "with_replacement"
+    },
+    "warnings": []
+  },
+  "attacks": [],
+  "event_groups": [],
+  "input_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/history_scram-0f.csv",
+  "output_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/synthetic_normal.csv"
+}

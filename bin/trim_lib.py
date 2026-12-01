@@ -6,6 +6,8 @@
 # find_index_diff(initial_df, trimmed_df): index difference of two dataframes
 # flood_event_stats(df, event_columns, count_threshold): statistics on events
 # clustering_outlier_score(data_list): clustering-based outlier score
+# make_time_bins(timestamps, time_bin): fixed-width time bins and counts
+# outlier_time_windows(bin_start_time_list, labels, timebin): merged outlier windows
 # r_read_csv(csv_file): robust read from csv file
 # r_df_to_csv(df, csv_file): robust write dataframe to csv file
 # 
@@ -194,6 +196,64 @@ def clustering_outlier_score(data_list):
 
    return outlier_score, small_cluster.flatten().tolist(), small_centroid, \
           large_centroid, labels
+
+###################################################################
+# fixed-width time bins
+def make_time_bins(timestamps, time_bin):
+   """Split timestamps into fixed-width bins aligned to multiples of the width.
+
+   Input:
+   timestamps - numeric timestamps (pandas Series or array), not all equal
+   time_bin   - requested bin width in time units; reduced so that the
+                time span holds at least about 10 bins, and at least 1
+
+   Output:
+   timebin    - effective bin width
+   bin_edges  - numpy array of bin edges, len(bin_counts) + 1
+   bin_counts - numpy array of timestamp counts per bin
+   """
+
+   min_val = timestamps.min()
+   max_val = timestamps.max()
+   timebin = min(time_bin, int((max_val-min_val)/10))
+   if timebin < 1:
+      timebin = 1
+   start_bin = min_val - (min_val % timebin)
+   end_bin = max_val + \
+         (timebin - max_val % timebin) if max_val % timebin != 0 else max_val
+   bin_edges = np.arange(start_bin, end_bin + timebin, timebin)
+   bin_counts, _ = np.histogram(timestamps, bins=bin_edges)
+   return timebin, bin_edges, bin_counts
+
+###################################################################
+# time windows of the outlier bins
+def outlier_time_windows(bin_start_time_list, labels, timebin):
+   """Merge the bins of the smaller two-cluster group into time windows.
+
+   Input:
+   bin_start_time_list - numpy array of bin start times
+   labels              - cluster labels from clustering_outlier_score(),
+                         one per bin start time
+   timebin             - bin width
+
+   Output:
+   flood_time_limits - sorted numpy array [start_1, end_1, start_2, end_2, ...];
+                       adjacent outlier bins are merged into one window
+   """
+
+   mask = labels == labels[0]
+   bin_start_time_list_1 = bin_start_time_list[mask]
+   bin_start_time_list_2 = bin_start_time_list[~mask]
+   if len(bin_start_time_list_1) > len(bin_start_time_list_2):
+      bin_start_time_short = bin_start_time_list_2
+   else:
+      bin_start_time_short = bin_start_time_list_1
+   bin_end_time_short = bin_start_time_short + timebin
+   flood_times = np.sort(np.column_stack(
+                        (bin_start_time_short, bin_end_time_short)).flatten())
+   equal_mask = np.diff(flood_times) == 0
+   remove_mask = np.hstack(([False], equal_mask)) | np.hstack((equal_mask, [False]))
+   return flood_times[~remove_mask]
 
 ###################################################################
 # robust read from csv file

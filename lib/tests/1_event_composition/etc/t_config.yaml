@@ -1,0 +1,12 @@
+info:
+  name: "1_event_composition"
+  level: "l1"
+  description: "Profile repeated rows within time windows and find windows dominated by repeated events."
+  dependencies: []
+  supports_iteration: true
+
+params:
+  # anomaly score threshold
+  ec_anom_cutoff_score: 7.0
+  # time bin size (sec) for outlier analysis
+  time_bin: 3600

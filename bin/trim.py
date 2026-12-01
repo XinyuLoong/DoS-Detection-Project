@@ -16,6 +16,7 @@ import trim_config as tc
 import trim_input as tinput
 import trim_filter as tfilter
 import trim_profile as tprofile
+import profile_runner as prunner
 import trim_output as tout
 import trim_model as tmodel
 
@@ -50,9 +51,11 @@ if __name__ == "__main__":
    parser.add_argument('-e', '--save_evolution', action='store_true', 
                              help='save the information evolution and trimming history')
    parser.add_argument('-r', '--reverse_trim', action='store_true', 
-                             help='reverse trimming: krim the high information rows')
+                             help='reverse trimming: trim the high information rows')
    parser.add_argument('-d', '--del_dup', type=int, default=0, 
                              help='delete duplicates first: 1=rows, 2=events')
+   parser.add_argument('-l', '--list_tests', action='store_true',
+                             help='list profile tests and check their dependencies, then exit')
    args = parser.parse_args()
    tlib.trim_config["cli"] = vars(args)
 
@@ -61,6 +64,10 @@ if __name__ == "__main__":
    
    # get configuration and perform checks
    tc.read_trim_config(tlib.trim_config["cli"]["trim_verb"])
+
+   # list profile tests and check dependencies without reading input
+   if tlib.trim_config["cli"]["list_tests"]:
+      sys.exit(prunner.print_profile_tests())
 
    # input
    original_data_df = tinput.read_input_dataset()

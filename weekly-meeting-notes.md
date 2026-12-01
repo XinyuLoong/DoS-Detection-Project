@@ -33,6 +33,5 @@
 - [X] read papers for detection algorithm
 
 ## October 20, 2026
-- [ ] checke quotation marks (simple to double), use git diff
-- [ ] check if the code is stable or not. If not, fix it.
-- [ ] 
+- [X] checke quotation marks (simple to double), use git diff
+- [X] check if the code is stable or not. If not, fix it.
