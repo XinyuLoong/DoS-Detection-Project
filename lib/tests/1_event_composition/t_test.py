@@ -69,7 +69,6 @@ def run(profile_context, profile_report, level_name):
    if min_val == max_val:
       tlib.vprint(verb, f"{stage} {test_name}: All timestamps are equal. No test", 1)
       test_result["status"] = "skipped"
-      preport.add_metric(test_result, "anomaly_score", outlier_score)
       preport.add_warning(test_result, "All timestamps are equal.")
       return test_result
 
@@ -105,7 +104,6 @@ def run(profile_context, profile_report, level_name):
           f"{stage} {test_name}: Not enough data for event composition anomaly analysis.", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
       test_result["status"] = "skipped"
-      preport.add_metric(test_result, "anomaly_score", outlier_score)
       preport.add_warning(test_result, "Not enough time bins for anomaly analysis.")
       return test_result
 
@@ -121,18 +119,19 @@ def run(profile_context, profile_report, level_name):
       "baseline_centroid": large_centroid
    })
 
+   # All repeated-row counts equal: the analysis is complete and there is no outlier.
    if len(small_cluster) == 0:
       tlib.vprint(verb, f"{stage} {test_name}: No clustering found", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
-      test_result["status"] = "skipped"
-      preport.add_warning(test_result, "No repeated-row clustering found.")
-      return test_result
+      preport.add_warning(test_result,
+                          "All repeated-row counts are equal; no outlier cluster.")
 
    # Only a minority of bins with more repetition than the rest is a flood signal.
    is_anomalous = (outlier_score > params["ec_anom_cutoff_score"] and
                    small_centroid > large_centroid)
    flood_time_limits = []
    flood_time_dates = []
+   window_rows = []
    if is_anomalous:
       flood_time_limits = tlib.outlier_time_windows(
          bin_start_time_list, labels, timebin)
@@ -169,6 +168,14 @@ def run(profile_context, profile_report, level_name):
             top_event=dict(zip(event_column_list, top_event)),
             top_event_count=int(event_counts.max())
          )
+         window_rows.append({
+            "Start": start_time,
+            "End": end_time,
+            "Rows": len(window_df),
+            "RepeatedRows": int(len(window_df) - len(event_counts))
+         })
+   suspicious_window_df = pd.DataFrame(
+      window_rows, columns=["Start", "End", "Rows", "RepeatedRows"])
 
    bin_start_dates = tlib.epoch_to_datetime(bin_start_time_list)
    plt.plot(bin_start_dates, bin_counts, color="gray", linestyle="-",
@@ -200,6 +207,7 @@ def run(profile_context, profile_report, level_name):
    tlib.r_df_to_csv(event_composition_df, csv_path)
 
    preport.add_table(test_result, "event_composition_df", event_composition_df)
+   preport.add_table(test_result, "suspicious_window_df", suspicious_window_df)
    preport.add_artifact(test_result, "plot", test_name, plot_path)
    preport.add_artifact(test_result, "csv", test_name, csv_path)
 

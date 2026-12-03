@@ -35,7 +35,7 @@ Background reading: the two TRIM papers, `trim-models-v2.pdf` and `trim-runs-v2.
 | `lib/tests/time_dist/` | Level 1. Measures timestamp density per time bin and finds suspicious time windows |
 | `lib/tests/row_dup/` | Level 1. Finds exact duplicate rows (same event and same timestamp) |
 | `lib/tests/flood_score/` | Level 2. Combines repetition and time concentration (Occurrences / StdDev(timestamp)) to score flood candidates and recommend trimming |
-| `lib/tests/1_event_uniqueness/`, `1_time_dist/` | Level 1. Renamed copies of `event_uniqueness` and `time_dist` (same results; output files named after the test) |
+| `lib/tests/1_event_uniqueness/`, `1_time_dist/` | Level 1. Based on `event_uniqueness` and `time_dist`, with the same output layout as the other `1_*` tests: only a minority cluster with the higher value is flagged, event units carry `occurrences`, `1_time_dist` windows carry `top_event`, and `time_dist_df` is one row per time bin |
 | `lib/tests/1_inter_arrival/` | Level 1. Median gap between consecutive occurrences of each event; flags events that repeat at an unusually high rate |
 | `lib/tests/1_event_composition/` | Level 1. Repeated rows (rows - distinct events) per time bin; flags windows dominated by repeated events, as opposed to windows that are only busy |
 | `lib/tests/_template/` | Template for a new test. Copy the folder and follow its README |
@@ -170,6 +170,7 @@ python3 bin/trim_profile.py -i synthetic_exact_two_events.csv -t updated \
 
 ### G. Level 1 tests and dependency checks
 - **Update 16:** Finished the `1_*` level 1 set. Moved time binning and outlier-window merging from `1_time_dist` into `trim_lib` (`make_time_bins`, `outlier_time_windows`) and verified identical results. Unified `1_time_dist` naming with `1_event_uniqueness`. Implemented `1_inter_arrival` (per-event rate 1 / median gap) and `1_event_composition` (repeated rows per time bin); both reuse `clustering_outlier_score` and the result layout of the finished tests, and only flag a minority cluster with the higher value. On the synthetic data both find exactly the injected attacks; on `history_scram-df` `1_event_composition` does not flag the busy bins that `time_dist` flags, consistent with a distributed (non-repetitive) flood. Both tests were added to `profile_levels` level `l1`. Added dependency enforcement to the runner and the `-l` option.
+- **Update 18:** Unified the outputs of the four `1_*` tests in preparation for level 2. `1_event_uniqueness` and `1_time_dist` now flag only a minority cluster with the higher value, like `1_inter_arrival` and `1_event_composition`. Event units of `1_event_uniqueness` and `1_inter_arrival` carry `occurrences`. `1_time_dist` windows carry `top_event` and `top_event_count`, like `1_event_composition`. `time_dist_df` is now one row per time bin (`BinStart`, `Rows`) instead of the raw timestamp column, and its CSV changes accordingly. `1_time_dist` and `1_event_composition` add a `suspicious_window_df` table, matching `suspicious_event_df`. Following the template, "no outlier cluster" (all values equal) is now `completed` with `anomaly_score` 0 and the usual tables and plots, while skipped results (no timestamp, equal timestamps, too few bins or events) no longer record `anomaly_score`. On the 3 synthetic datasets and `history_scram-df` the suspicious units are unchanged; edge cases (uniform values, a low-valued minority cluster, each skip branch) behave as described.
 
 ---
 
@@ -181,7 +182,8 @@ python3 bin/trim_profile.py -i synthetic_exact_two_events.csv -t updated \
 **Known limitations:**
 - The runner enforces `dependencies` but does not reorder tests from them, and does not check a dependency's status at run time. `supports_iteration` is metadata only.
 - In `synthetic_normal`, `1_inter_arrival` and `1_event_composition` both flag the `t68.rgt` burst sampled from the reference log; it is a real burst in the background data, not an injected attack. Their cutoffs (7.0) are uncalibrated, like the others.
-- `event_uniqueness` / `time_dist` report the smaller KMeans cluster even when it has the lower value; the two new tests require the outlier cluster to have the higher value.
+- `event_uniqueness` / `time_dist` (the unnumbered originals) report the smaller KMeans cluster even when it has the lower value; all four `1_*` tests require the outlier cluster to have the higher value.
+- `RepeatedRows` in `1_event_composition` rises with `Rows` whenever common events scale up together, so it is not fully independent of `1_time_dist`. To be revisited after level 2 is tested on real data.
 - `create_profile()` rejects a stage label equal to the previous one. A real iteration loop needs run IDs and state management.
 - Thresholds and the 90% trim recommendation are uncalibrated heuristics. KMeans keeps only the smaller of two clusters.
 - `flood_score` can produce non-finite values when the timestamp standard deviation is 0.

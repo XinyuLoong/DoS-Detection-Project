@@ -84,7 +84,6 @@ def run(profile_context, profile_report, level_name):
           f"{stage} {test_name}: Not enough repeated events for inter-arrival analysis.", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
       test_result["status"] = "skipped"
-      preport.add_metric(test_result, "anomaly_score", outlier_score)
       preport.add_warning(test_result,
                           "Not enough repeated events for inter-arrival analysis.")
       return test_result
@@ -101,12 +100,11 @@ def run(profile_context, profile_report, level_name):
       "baseline_centroid": large_centroid
    })
 
+   # All rates equal: the analysis is complete and there is no outlier.
    if len(small_cluster) == 0:
       tlib.vprint(verb, f"{stage} {test_name}: No clustering found", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
-      test_result["status"] = "skipped"
-      preport.add_warning(test_result, "No inter-arrival rate clustering found.")
-      return test_result
+      preport.add_warning(test_result, "All rates are equal; no outlier cluster.")
 
    # Only a minority of events repeating faster than the rest is a flood signal.
    is_anomalous = (outlier_score > params["ia_anom_cutoff_score"] and
@@ -124,7 +122,8 @@ def run(profile_context, profile_report, level_name):
                "metric": "median_gap",
                "value": float(row["MedianGap"])
             },
-            values=values
+            values=values,
+            occurrences=int(row["Occurrences"])
          )
 
    plt.scatter(inter_arrival_df["Occurrences"],

@@ -2,6 +2,7 @@ import importlib.util
 import os
 import sys
 
+import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
@@ -36,6 +37,7 @@ def run(profile_context, profile_report, level_name):
    config = tc.read_t_config(
       profile_context.get("parameter_overrides", {}).get(test_name))
    params = config["params"]
+   event_column_list = profile_context["event_column_list"]
    timestamp_column = profile_context["timestamp_column"]
 
    test_result = preport.new_test_result(test_name, level_name, stage)
@@ -48,9 +50,8 @@ def run(profile_context, profile_report, level_name):
 
    tlib.vprint(verb, f"{stage} {test_name}: Timestamp column: {timestamp_column}", 1)
 
-   time_dist_df = df[[timestamp_column]]
-   min_val = time_dist_df[timestamp_column].min()
-   max_val = time_dist_df[timestamp_column].max()
+   min_val = df[timestamp_column].min()
+   max_val = df[timestamp_column].max()
    outlier_score = 0.0
    small_cluster = []
    small_centroid = 0.0
@@ -59,13 +60,16 @@ def run(profile_context, profile_report, level_name):
    if min_val == max_val:
       tlib.vprint(verb, f"{stage} {test_name}: All timestamps are equal. No test", 1)
       test_result["status"] = "skipped"
-      preport.add_metric(test_result, "anomaly_score", outlier_score)
       preport.add_warning(test_result, "All timestamps are equal.")
       return test_result
 
    timebin, bin_edges, bin_counts = tlib.make_time_bins(
-      time_dist_df[timestamp_column], params["time_bin"])
+      df[timestamp_column], params["time_bin"])
    bin_start_time_list = bin_edges[:-1]
+   time_dist_df = pd.DataFrame({
+      "BinStart": bin_start_time_list,
+      "Rows": bin_counts
+   })
 
    preport.add_feature(test_result, "time_bin", timebin)
    preport.add_feature(test_result, "bin_counts", list(bin_counts))
@@ -76,7 +80,6 @@ def run(profile_context, profile_report, level_name):
           f"{stage} {test_name}: Not enough data for time distribution anomaly analysis.", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
       test_result["status"] = "skipped"
-      preport.add_metric(test_result, "anomaly_score", outlier_score)
       preport.add_warning(test_result, "Not enough time bins for anomaly analysis.")
       return test_result
 
@@ -90,16 +93,19 @@ def run(profile_context, profile_report, level_name):
       "baseline_centroid": large_centroid
    })
 
+   # All bin counts equal: the analysis is complete and there is no outlier.
    if len(small_cluster) == 0:
       tlib.vprint(verb, f"{stage} {test_name}: No clustering found", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
-      test_result["status"] = "skipped"
-      preport.add_warning(test_result, "No time density clustering found.")
-      return test_result
+      preport.add_warning(test_result, "All bin counts are equal; no outlier cluster.")
 
+   # Only a minority of bins busier than the rest is a flood signal.
+   is_anomalous = (outlier_score > params["td_anom_cutoff_score"] and
+                   small_centroid > large_centroid)
    flood_time_limits = []
    flood_time_dates = []
-   if outlier_score > params["td_anom_cutoff_score"]:
+   window_rows = []
+   if is_anomalous:
       flood_time_limits = tlib.outlier_time_windows(
          bin_start_time_list, labels, timebin)
       flood_time_dates = tlib.epoch_to_datetime(flood_time_limits)
@@ -113,10 +119,15 @@ def run(profile_context, profile_report, level_name):
             break
          start_time = flood_time_limits[i]
          end_time = flood_time_limits[i + 1]
-         index_list = df[
+         window_df = df[
             (df[timestamp_column] >= start_time) &
             (df[timestamp_column] < end_time)
-         ][profile_context["idx_column"]].tolist()
+         ]
+         index_list = window_df[profile_context["idx_column"]].tolist()
+         event_counts = window_df.groupby(event_column_list, dropna=False).size()
+         top_event = event_counts.idxmax()
+         if not isinstance(top_event, tuple):
+            top_event = (top_event,)
          preport.add_suspicious_unit(
             test_result,
             "time_window",
@@ -126,8 +137,17 @@ def run(profile_context, profile_report, level_name):
             },
             start=start_time,
             end=end_time,
-            index_list=index_list
+            index_list=index_list,
+            top_event=dict(zip(event_column_list, top_event)),
+            top_event_count=int(event_counts.max())
          )
+         window_rows.append({
+            "Start": start_time,
+            "End": end_time,
+            "Rows": len(index_list)
+         })
+   suspicious_window_df = pd.DataFrame(window_rows,
+                                       columns=["Start", "End", "Rows"])
 
    sns.kdeplot(df[timestamp_column].apply(tlib.epoch_to_datetime).iloc[1:-1],
                bw_adjust=0.5, color="black", linestyle="-", linewidth=2)
@@ -136,7 +156,7 @@ def run(profile_context, profile_report, level_name):
    plt.ylabel(f"{stage} density")
    plt.yscale('log')
    plt.xticks(fontsize=6)
-   if outlier_score > params["td_anom_cutoff_score"]:
+   if is_anomalous:
       plt.title((f"Time anomaly score = {outlier_score:.1f}, "
                  f"avg {small_centroid:.0f} hourly flood events "
                  f"for {len(small_cluster)} hrs"), fontsize=10)
@@ -156,6 +176,7 @@ def run(profile_context, profile_report, level_name):
    tlib.r_df_to_csv(time_dist_df, csv_path)
 
    preport.add_table(test_result, "time_dist_df", time_dist_df)
+   preport.add_table(test_result, "suspicious_window_df", suspicious_window_df)
    preport.add_artifact(test_result, "plot", test_name, plot_path)
    preport.add_artifact(test_result, "csv", test_name, csv_path)
 

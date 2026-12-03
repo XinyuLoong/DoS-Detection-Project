@@ -62,23 +62,26 @@ def run(profile_context, profile_report, level_name):
       "baseline_centroid": large_centroid
    })
 
+   # All counts equal: the analysis is complete and there is no outlier.
    if len(small_cluster) == 0:
       tlib.vprint(verb, f"{stage} {test_name}: No clustering found", 1)
       tlib.vprint(verb, f"{stage} {test_name}: outlier_score = 0.0", 1)
-      test_result["status"] = "skipped"
-      preport.add_warning(test_result, "No event occurrence clustering found.")
-      return test_result
+      preport.add_warning(test_result,
+                          "All occurrence counts are equal; no outlier cluster.")
 
    event_uniqueness_df = pd.DataFrame({
         'Events': repetition_counts.value_counts().values,
         'Occurrences': repetition_counts.value_counts().index,
    }).sort_values(by='Occurrences')
 
+   # Only a minority of events repeating more than the rest is a flood signal.
+   is_anomalous = (outlier_score > params["eu_anom_cutoff_score"] and
+                   small_centroid > large_centroid)
    event_counts_df = repetition_counts.reset_index(name="Occurrences")
    suspicious_event_df = event_counts_df[
       event_counts_df["Occurrences"].isin(small_cluster)
    ]
-   if outlier_score > params["eu_anom_cutoff_score"]:
+   if is_anomalous:
       for _, row in suspicious_event_df.iterrows():
          values = {col: row[col] for col in event_column_list}
          preport.add_suspicious_unit(
@@ -88,7 +91,8 @@ def run(profile_context, profile_report, level_name):
                "metric": "occurrences",
                "value": float(row["Occurrences"])
             },
-            values=values
+            values=values,
+            occurrences=int(row["Occurrences"])
          )
 
    plt.scatter(event_uniqueness_df['Occurrences'], event_uniqueness_df['Events'],
@@ -97,7 +101,7 @@ def run(profile_context, profile_report, level_name):
    plt.ylabel(f"{stage} events")
    plt.xscale('log')
    plt.yscale('log')
-   if outlier_score > params["eu_anom_cutoff_score"]:
+   if is_anomalous:
       plt.title((f"{test_name} anomaly score = {outlier_score:.1f}, "
                  f"{len(small_cluster)} events, "
                  f"{small_centroid:.0f} avg occurrences"), fontsize=10)

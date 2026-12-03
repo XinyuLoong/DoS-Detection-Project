@@ -34,12 +34,21 @@ flood). This test counts only the repetition.
 | metric | `repeated_row_ratio` | Repeated rows / all rows, over all bins. |
 | feature | `time_bin`, `bin_edges`, `bin_repeated_rows` | Binning and per-bin values. |
 | feature | `clustering` | Same structure as `1_time_dist`. |
-| table | `event_composition_df` | `BinStart`, `Rows`, `UniqueEvents`, `RepeatedRows`. |
+| table | `event_composition_df` | All bins: `BinStart`, `Rows`, `UniqueEvents`, `RepeatedRows`. |
+| table | `suspicious_window_df` | One row per suspicious window: `Start`, `End`, `Rows`, `RepeatedRows`. |
 | suspicious unit | `time_window` | `start`, `end`, `index_list`, `top_event`, `top_event_count`; measure `repeated_rows`. |
 | artifacts | `profile_1_event_composition_<stage>.png/.csv` | Rows and repeated rows per bin; `event_composition_df`. |
 
 Skipped, with a warning, when there is no real timestamp column, all
-timestamps are equal, there are fewer than 3 bins, or no clustering is found.
+timestamps are equal, or there are fewer than 3 bins. A skipped result has no
+`anomaly_score`. When all bins have the same repeated-row count, the test
+completes with `anomaly_score` 0, a warning, and no suspicious units.
+
+`RepeatedRows` is the total number of extra copies in a bin over all events,
+not the count of one event. It tends to rise with `Rows` in any busy period
+where common events scale up together, so this test is not fully independent of
+`1_time_dist`; whether to replace it with a per-event concentration measure will
+be decided after level 2 is tested on real data.
 
 A window flagged by `1_time_dist` but not by this test is busy without being
 repetitive, which is the pattern a distributed flood is expected to show.
