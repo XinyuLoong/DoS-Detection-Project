@@ -1,6 +1,7 @@
 .venv/
 venv/
 PROFILE_REFACTOR_LOG.md
+项目介绍.md
 __pycache__/
 *.pyc
 .DS_Store

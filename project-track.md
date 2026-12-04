@@ -182,19 +182,6 @@ python3 bin/trim_profile.py -i synthetic_exact_two_events.csv -t updated \
 **In progress:**
 - `profile_levels` runs the four `1_*` tests at `l1` and `2_flood_candidates` at `l2`. Next: the severity test (`2_flood_severity`), which also groups an attack's event and window candidates.
 
-**Known limitations:**
-- The runner enforces `dependencies` but does not reorder tests from them, and does not check a dependency's status at run time. `supports_iteration` is metadata only.
-- In `synthetic_normal`, `1_inter_arrival` and `1_event_composition` both flag the `t68.rgt` burst sampled from the reference log; it is a real burst in the background data, not an injected attack. Their cutoffs (7.0) are uncalibrated, like the others.
-- `event_uniqueness` / `time_dist` (the unnumbered originals) report the smaller KMeans cluster even when it has the lower value; all four `1_*` tests require the outlier cluster to have the higher value.
-- `RepeatedRows` in `1_event_composition` rises with `Rows` whenever common events scale up together, so it is not fully independent of `1_time_dist`. To be revisited after level 2 is tested on real data.
-- `create_profile()` rejects a stage label equal to the previous one. A real iteration loop needs run IDs and state management.
-- Thresholds and the 90% trim recommendation are uncalibrated heuristics. KMeans keeps only the smaller of two clusters.
-- `flood_score` can produce non-finite values when the timestamp standard deviation is 0.
-- Distributed floods are not detected yet.
-- The sensitivity setting is `flood_types` in `2_flood_candidates`; the level 1 cutoffs are still fixed per test and uncalibrated.
-- The LaTeX write-up has not been started.
-
-
 ## 6. Maintaining This Document
 
 - Add new requirements to Section 3, and tick them or mark them *(Done)* when finished. Do not delete them.
