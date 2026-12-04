@@ -41,7 +41,8 @@ def run(profile_context, profile_report, level_name):
    test_result = preport.new_test_result(test_name, level_name, stage)
    tlib.vprint(verb, f"{stage} {test_name}:", 1)
 
-   repetition_counts = df.groupby(event_column_list).size()
+   # dropna=False: an empty field is part of the event pattern, as in the time tests.
+   repetition_counts = df.groupby(event_column_list, dropna=False).size()
    repetition_counts_max = max(repetition_counts.tolist())
    outlier_score = 0.0
    small_cluster = []

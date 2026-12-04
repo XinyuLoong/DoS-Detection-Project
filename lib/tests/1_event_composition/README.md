@@ -17,7 +17,9 @@ flood). This test counts only the repetition.
 4. If the score exceeds `ec_anom_cutoff_score` and the outlier cluster has more
    repetition, merge its bins into time windows with `tlib.outlier_time_windows()`
    (as `1_time_dist` does) and report each window as a suspicious `time_window`
-   unit. Each unit also names the most frequent event in the window.
+   unit. Each unit also names the most frequent event in the window. Window rows
+   are selected with `tlib.rows_in_window()`, so a window that ends at the last
+   bin edge keeps the rows on that edge, as the binning does.
 
 ## Parameters (`etc/t_config.yaml`)
 

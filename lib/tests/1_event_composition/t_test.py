@@ -146,10 +146,8 @@ def run(profile_context, profile_report, level_name):
             break
          start_time = flood_time_limits[i]
          end_time = flood_time_limits[i + 1]
-         window_df = df[
-            (df[timestamp_column] >= start_time) &
-            (df[timestamp_column] < end_time)
-         ]
+         window_df = df[tlib.rows_in_window(
+            df[timestamp_column], start_time, end_time, bin_edges[-1])]
          index_list = window_df[profile_context["idx_column"]].tolist()
          event_counts = window_df.groupby(event_column_list, dropna=False).size()
          top_event = event_counts.idxmax()

@@ -8,6 +8,7 @@
 # clustering_outlier_score(data_list): clustering-based outlier score
 # make_time_bins(timestamps, time_bin): fixed-width time bins and counts
 # outlier_time_windows(bin_start_time_list, labels, timebin): merged outlier windows
+# rows_in_window(timestamps, start, end, last_edge): row mask of one time window
 # r_read_csv(csv_file): robust read from csv file
 # r_df_to_csv(df, csv_file): robust write dataframe to csv file
 # 
@@ -254,6 +255,24 @@ def outlier_time_windows(bin_start_time_list, labels, timebin):
    equal_mask = np.diff(flood_times) == 0
    remove_mask = np.hstack(([False], equal_mask)) | np.hstack((equal_mask, [False]))
    return flood_times[~remove_mask]
+
+def rows_in_window(timestamps, start, end, last_edge):
+   """Select the rows of one time window from outlier_time_windows().
+
+   Input:
+   timestamps - pandas Series of timestamps
+   start, end - window limits; the window is [start, end)
+   last_edge  - last bin edge from make_time_bins(), bin_edges[-1]
+
+   Output:
+   boolean Series; a window ending at last_edge also includes that edge,
+   because np.histogram puts it in the last bin
+   """
+
+   mask = (timestamps >= start) & (timestamps < end)
+   if end == last_edge:
+      mask |= timestamps == end
+   return mask
 
 ###################################################################
 # robust read from csv file

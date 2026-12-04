@@ -9,7 +9,8 @@ separates the two by looking at the gaps between consecutive occurrences.
 ## Algorithm
 
 1. Group rows by `event_column_list`, sort each group by timestamp, and take
-   the median gap between consecutive occurrences (`MedianGap`).
+   the median gap between consecutive occurrences (`MedianGap`). An empty
+   field is part of the event pattern (`dropna=False`), as in the time tests.
 2. Keep event patterns with at least `ia_min_occurrences` rows.
 3. `Rate = 1 / max(MedianGap, ia_gap_floor)`. Timestamps are whole seconds in
    the current data, so a burst gives gaps of 0 and the floor keeps the rate finite.

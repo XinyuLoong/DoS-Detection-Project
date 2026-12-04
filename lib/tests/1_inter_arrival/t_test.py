@@ -59,10 +59,11 @@ def run(profile_context, profile_report, level_name):
 
    event_df = df[event_column_list + [timestamp_column]].sort_values(
       event_column_list + [timestamp_column])
-   gaps = event_df.groupby(event_column_list)[timestamp_column].diff()
+   # dropna=False: an empty field is part of the event pattern, as in the time tests.
+   gaps = event_df.groupby(event_column_list, dropna=False)[timestamp_column].diff()
    inter_arrival_df = (event_df
       .assign(Gap=gaps)
-      .groupby(event_column_list)
+      .groupby(event_column_list, dropna=False)
       .agg(Occurrences=(timestamp_column, "size"), MedianGap=("Gap", "median"))
       .reset_index()
    )
