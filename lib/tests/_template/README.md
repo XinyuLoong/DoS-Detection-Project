@@ -99,5 +99,7 @@ directory, include the test name and stage in filenames, and close plot figures.
 - `1_time_dist`, `1_event_composition`: per-time-bin values from
   `tlib.make_time_bins()`, scored the same way, merged into suspicious
   `time_window` units with `tlib.outlier_time_windows()`.
+- `2_flood_candidates`: a level 2 test that reads earlier results; the tests it
+  reads and the combinations it reports are set in its YAML, not in the code.
 
 this template's default `params` is empty, and it assumes no particular scoring formula, plotting library, or dependency.
