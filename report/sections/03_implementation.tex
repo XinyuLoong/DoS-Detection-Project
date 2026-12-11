@@ -1,0 +1,171 @@
+% !TEX root = ../main.tex
+\section{Implementation}
+\label{sec:impl}
+
+The code extends the TRIM package~\cite{trim-runs}, written in Python with
+pandas, numpy, scikit-learn, and matplotlib. It has three parts that share the
+same conventions: profiling, which runs the detection tests; generation, which
+builds labeled synthetic datasets; and evaluation, which scores the tests on
+those datasets (Fig.~\ref{fig:arch}).
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      box/.style={draw, rounded corners=2pt, align=center,
+                  text width=25mm, minimum height=9mm, inner sep=2pt},
+      gen/.style={box, fill=green!10},
+      eva/.style={box, fill=orange!12},
+      pro/.style={box, fill=blue!8},
+      fn/.style={font=\tiny\ttfamily},
+      arr/.style={-{Stealth[length=1.6mm]}}]
+    % column headings
+    \node[font=\scriptsize\bfseries] at (-29mm,6mm) {Generation};
+    \node[font=\scriptsize\bfseries] at (0mm,6mm)   {Evaluation};
+    \node[font=\scriptsize\bfseries] at (29mm,6mm)  {Profiling};
+    % generation
+    \node[gen] (g1) at (-29mm,-1mm)
+      {entry point\\{\tiny\ttfamily data\_generate.py}};
+    \node[gen] (g2) at (-29mm,-13mm)
+      {runner + YAML config\\{\tiny\ttfamily generation\_runner.py}};
+    \node[gen] (g3) at (-29mm,-25mm)
+      {generator modules\\{\tiny\ttfamily lib/generators/<type>/}};
+    \node[gen] (g4) at (-29mm,-37mm)
+      {labeled CSV\\+ JSON record};
+    % evaluation
+    \node[eva] (e1) at (0mm,-1mm)
+      {entry point\\{\tiny\ttfamily trim\_evaluate.py}};
+    \node[eva] (e2) at (0mm,-13mm)
+      {runner + YAML config\\{\tiny\ttfamily evaluation\_runner.py}};
+    \node[eva] (e3) at (0mm,-25mm)
+      {match units\\to attacks};
+    \node[eva] (e4) at (0mm,-37mm)
+      {{\tiny\ttfamily runs, attacks,}\\{\tiny\ttfamily units, summary.csv}};
+    % profiling
+    \node[pro] (p1) at (29mm,-1mm)
+      {entry point\\{\tiny\ttfamily trim\_profile.py}};
+    \node[pro] (p2) at (29mm,-13mm)
+      {runner + level list\\{\tiny\ttfamily profile\_runner.py}};
+    \node[pro] (p3) at (29mm,-25mm)
+      {test modules\\{\tiny\ttfamily lib/tests/<test>/}};
+    \node[pro] (p4) at (29mm,-37mm)
+      {profile report\\{\tiny\ttfamily profile\_report.py}};
+    % own flows
+    \foreach \a/\b in {g1/g2,g2/g3,g3/g4,e1/e2,e3/e4,p1/p2,p2/p3,p3/p4}
+      \draw[arr] (\a) -- (\b);
+    % evaluation calls the other two parts
+    \draw[arr, dashed] (e2) -- (g2);
+    \draw[arr, dashed] (e2) -- (p2);
+    \draw[arr] (g4.east) -- ++(1.5mm,0) |- ([yshift=1.5mm]e3.west);
+    \draw[arr] (p4.west) -- ++(-1.5mm,0) |- ([yshift=1.5mm]e3.east);
+  \end{tikzpicture}
+  \caption{Code structure. Evaluation (dashed arrows) calls the generation
+  and profiling runners for every dataset and seed, then matches the
+  suspicious units in the profile report to the injected attacks.}
+  \label{fig:arch}
+\end{figure}
+
+\subsection{Code Structure}
+\label{sec:impl-structure}
+
+\emph{Profiling.} The entry point \code{trim\_profile.py} runs on its own or
+as the \code{-p} stage of \code{trim.py}. It reads the input, removes the
+columns given with \code{-x} from the event, and calls the runner. The runner
+builds a shared context (the data frame, the event and timestamp columns, the
+configuration, and the output folder), reads the list of levels and tests
+from \code{profile\_levels} in the main YAML configuration, and runs the tests
+level by level. Each test is a folder \code{lib/tests/<test>/} that the runner
+loads by name, so adding, removing, or reordering a test only changes the
+configuration. The runner checks that a loaded module defines the required
+functions and that its name matches its folder. Common operations live in
+\code{trim\_lib.py}: the clustering score~(\ref{eq:score}), time binning,
+merging flagged bins into windows, and selecting the rows of a window. The
+four level 1 tests are therefore short and behave the same way. A template
+folder, \code{lib/tests/\_template/}, is the starting point for a new test.
+
+\emph{Generation.} \code{data\_generate.py} reads a reference log and a YAML
+experiment, and \code{generation\_runner.py} builds the dataset. A background
+and a list of attacks are each handled by a generator module in
+\code{lib/generators/<type>/}: \code{normal} samples background rows, with or
+without replacement; \code{exact} repeats one event; \code{distributed} varies
+some columns while others are shared. Attacks can share events through named
+event groups. The output is a CSV file with two label columns
+(\code{truth\_label}, \code{attack\_type}) and a JSON record of the seed, the
+effective parameters, the attack windows, and the row counts, so every
+dataset can be reproduced.
+
+\emph{Evaluation.} The entry point \code{trim\_evaluate.py} takes an
+experiment configuration, and for every dataset and seed the runner
+\code{evaluation\_runner.py} generates the data, reads it through the normal TRIM input stage, excludes the
+label columns as with \code{-x}, runs the scheduled tests through the
+profiling runner, and scores each test (Section~\ref{sec:model-eval}). The
+evaluation reuses the other two parts without changing them. With \code{-iter}
+the tests run through \code{profile\_iteration.py}, the hook for the planned
+parameter tuning loop, which currently makes a single pass.
+
+\subsection{APIs}
+\label{sec:impl-api}
+
+\emph{Test API.} Every test module provides two functions.
+\code{get\_info()} returns the test's name, level, description, dependencies,
+and whether it supports iteration. These values are read from the test's own
+\code{etc/t\_config.yaml}, never written in the code.
+\code{run(profile\_context, profile\_report, level\_name)} runs the test and
+returns its result. The same YAML holds the test's parameters, which
+\code{t\_config.py} validates; values passed in the context as
+\code{parameter\_overrides} replace them at run time, which lets an iteration
+loop change parameters without editing files. Listing~\ref{lst:cfg} shows the
+configuration of the level 2 test, where the evidence sources and the flood
+types of Section~\ref{sec:model-l2} are plain settings.
+
+\begin{figure}[t]
+\begin{lstlisting}[caption={Configuration of \code{2\_flood\_candidates} (shortened)},
+                   label={lst:cfg}]
+info:
+  name: "2_flood_candidates"
+  level: "l2"
+  dependencies: ["1_event_uniqueness", "1_inter_arrival",
+                 "1_time_dist", "1_event_composition"]
+params:
+  evidence_tests:
+    count: "1_event_uniqueness"
+    rate: "1_inter_arrival"
+    volume: "1_time_dist"
+    repetition: "1_event_composition"
+  link_min_enrichment: 2.0
+  flood_types:
+    event_flood: [count, rate]
+    window_flood: [volume, repetition]
+    dominant_flood: [count, volume]
+    burst_flood: [rate, volume]
+\end{lstlisting}
+\end{figure}
+
+\emph{Result API.} A test result is a dictionary with fixed fields: the test,
+level, and data stage; a status (\code{completed} or \code{skipped}); and
+containers for metrics, features, tables, suspicious units, files written,
+recommendations, and warnings. Tests fill them with helper functions such as
+\code{add\_metric()} and \code{add\_suspicious\_unit()}, and the runner adds
+each result to the profile report. A suspicious unit has a type
+(\code{event} or \code{time\_window}), the measure that made it suspicious,
+and fields that depend on the type: the event values and occurrence count, or
+the window start, end, and row indices. Higher-level tests read lower-level
+results only through reader functions such as \code{get\_test\_result()} and
+\code{get\_suspicious\_units()}, which can filter by unit type and test. Because the level 2
+test reports the same unit types as level 1, a later level, the trimming
+stage, and the evaluation all read units of every level in the same way. A
+skipped test, for example on data without timestamps, records a warning and
+is never read as a negative result.
+
+\emph{Dependencies.} A test declares the tests whose results it reads.
+Before running anything, the runner stops with a message if a dependency does
+not exist, is not scheduled, is scheduled after the test that needs it, or is
+part of a cycle, and if a test is scheduled twice. The option \code{-l} of
+\code{trim.py} and \code{trim\_profile.py} lists all tests with their info
+and checks the dependencies without reading any data.
+
+\emph{Experiments.} An experiment configuration names the reference log, the
+seeds, the coverage threshold $h$, and the datasets, each given by a
+generation configuration file or written inline. The configurations actually
+used are saved next to the results, together with the per-run outputs and the
+four CSV summaries.

@@ -1,0 +1,39 @@
+% Project report: layered flood detection in TRIM profiling.
+% Build: latexmk -pdf main.tex   (needs the IEEEtran class)
+\documentclass[conference]{IEEEtran}
+
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage{url}
+\usepackage{listings}
+\lstset{basicstyle=\scriptsize\ttfamily, frame=tb, columns=fullflexible,
+        keepspaces=true, captionpos=b, aboveskip=2pt, belowskip=0pt}
+
+% The reference list is a bibliography: it also lists works used but not cited.
+\renewcommand{\refname}{Bibliography}
+
+% Inline names of code, tests and parameters.
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+
+\begin{document}
+
+\title{Report: Layered Detection of Event Flooding\\in Timestamped Logs}
+
+\author{\IEEEauthorblockN{Xinyu Long}
+\IEEEauthorblockA{Carnegie Mellon University\\
+Pittsburgh, PA, USA}}
+
+\maketitle
+
+\input{sections/01_introduction}
+\input{sections/02_model}
+\input{sections/03_implementation}
+\input{sections/04_results}
+\input{sections/05_conclusions}
+\input{sections/99_references}
+
+\end{document}

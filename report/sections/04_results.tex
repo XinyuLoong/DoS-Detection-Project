@@ -1,0 +1,103 @@
+% !TEX root = ../main.tex
+\section{Results}
+\label{sec:results}
+
+\subsection{Experimental Setup}
+\label{sec:results-setup}
+
+The background of every dataset is half of the flood-free reference log
+(38{,}500 of its 77{,}000 rows), sampled without replacement. Sampling with
+replacement would copy rows together with their timestamps, and such copies
+look like a burst of one event with zero gaps. Each experiment uses 20 seeds,
+and the same seed gives the same background in both experiments. All tests
+keep their default parameters: one-hour bins, $\varepsilon_{\min} = 2$, the
+four default flood types, and $h = 0.5$.
+\begin{itemize}
+  \item \emph{e0, background only}, measures false alarms.
+  \item \emph{e1, exact flood}, injects one flood of a random event at a
+        random time, with rates of 25, 50, 100, 200, and 700 rows per hour
+        lasting 1 or 12 hours (10 datasets, 200 runs). For scale, the real
+        flood in another reference log produces about 700 rows per hour for
+        12 hours.
+\end{itemize}
+
+\subsection{False Alarms on Background Data}
+\label{sec:results-e0}
+
+Table~\ref{tab:e0} shows that every level 1 test except the count test raises
+false alarms on clean data, as Section~\ref{sec:model-layers} expected: each
+signal alone has ordinary causes. The rate test flags the same frequent
+\code{t68.rgt} events in 19 of 20 runs, and the two window tests flag ordinary
+busy hours. Requiring agreement at level 2 removes most of them: its false
+alarm rate is 0.40, half that of the repetition test, with 0.75 false units
+per run. Every remaining level 2 false unit comes from one natural burst in
+the reference log, the hour of 2024-08-13 06:00, whose 296 rows are all two
+\code{t68.rgt} events. This burst looks like a small flood and arguably is
+one, but since it was not injected, we count it as a false alarm.
+
+\begin{table}[t]
+  \centering
+  \caption{False alarms on background-only data (e0, 20 runs)}
+  \label{tab:e0}
+  \footnotesize
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Test & Evidence & \shortstack{False alarm\\rate} & \shortstack{False units\\per run} \\
+    \midrule
+    \texttt{1\_event\_uniqueness}  & count      & 0.00 & 0.00 \\
+    \texttt{1\_inter\_arrival}     & rate       & 1.00 & 2.05 \\
+    \texttt{1\_time\_dist}         & volume     & 0.45 & 1.60 \\
+    \texttt{1\_event\_composition} & repetition & 0.80 & 0.80 \\
+    \texttt{2\_flood\_candidates}  & level 2    & 0.40 & 0.75 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Detection Power for Exact Floods}
+\label{sec:results-e1}
+
+Fig.~\ref{fig:e1}(a) shows that the detection power of level 2 rises steadily
+with the flood rate, which is the pattern an evaluation with injected
+anomalies should produce. A 12-hour flood is found in every run from 100 rows
+per hour on. A 1-hour flood must be stronger: $P$ is 0.20 at 100, 0.65 at 200,
+and 1.0 at 700 rows per hour. Floods of 25 rows per hour, and 1-hour floods of
+50 rows per hour, are never found. Missing them is acceptable under the
+design principles, since they are no larger than the natural variation of the
+background. The
+count test on its own detects only the two largest 12-hour floods
+($P = 0.35$ at 200 and 1.0 at 700 rows per hour). A short flood is not unusual
+in its total count, which is why the rate and window evidence are needed.
+
+The windows that hit a flood locate it well. Their mean coverage is 0.90 to
+0.98 and their mean purity 0.94 to 1.0, depending on the dataset. Only 2 of
+2{,}005 reported units fell below the coverage threshold, so the choice of
+$h$ hardly affects the results.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/e1_level2}
+  \caption{Level 2 results for an exact flood (e1, 20 runs per point).
+  (a)~Detection power. (b)~False alarm rate in the same runs; the dashed line
+  is the rate on background-only data (e0).}
+  \label{fig:e1}
+\end{figure}
+
+\subsection{Effect of a Flood on False Alarms}
+\label{sec:results-interaction}
+
+Fig.~\ref{fig:e1}(b) shows that a flood also changes the false alarms in the
+same run. A flood of 700 rows per hour becomes the only high cluster in every
+level 1 series, the natural bursts fall into the large cluster, and the false
+alarm rate drops to 0. A flood of 50 to 200 rows per hour has the opposite
+effect. It is large enough to lower the split between the two clusters but
+not large enough to stand alone, so ordinary busy hours are flagged with it
+and the false alarm rate rises to as much as 1.0. This is a limit of
+splitting each series into exactly two clusters, and it motivates the
+recursive clustering and the severity test planned next.
+
+Finally, the missed floods show how the flood types act as a sensitivity
+setting. In 10 of the missed runs, the flood had both rate and repetition
+evidence but no busy window, a combination that none of the default types
+accepts. Adding rate + repetition as a type would detect these floods, but it
+would also report the natural \code{t68.rgt} burst, which has exactly this
+evidence.

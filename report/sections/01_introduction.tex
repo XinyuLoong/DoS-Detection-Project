@@ -1,0 +1,55 @@
+% !TEX root = ../main.tex
+\section{Introduction}
+\label{sec:intro}
+
+Enterprise systems record large logs of timestamped events, such as logins,
+configuration changes, and sensor readings. These logs are collected into
+database tables~\cite{pushinfo} and are then browsed through web frontends or
+sampled to train models. A common anomaly in such logs is \emph{flooding}: a
+source that writes the same or similar events far more often than usual. It
+can be accidental, such as a misconfigured service, or malicious, such as a
+denial-of-service (DoS) attack, distributed (DDoS) when many sources take
+part~\cite{mirkovic}. This work detects flooding offline in stored logs.
+
+Flood detection matters for two reasons. First, flooded rows dilute the
+information in the log. In the dataset studied in~\cite{trim-runs}, two
+flooding sources produced about half of all events, which slows frontends and
+wastes the effort of trimming and sampling. Second, the TRIM
+package~\cite{trim-models,trim-runs}, which trims logs while keeping most of
+their information, profiles the data first to guide how much and what to trim.
+A flood flagged by mistake can lead to trimming legitimate data, so a false
+alarm costs more than missing a small flood.
+
+TRIM already profiles a log before trimming it~\cite{trim-runs}. Each
+profiling test builds a distribution, such as event counts or timestamp
+density per hour, and a clustering score~\cite{trim-runs} flags its outlying
+values, following the idea that a small cluster can itself be an
+outlier~\cite{duan}. The TRIM study notes the limits of this approach: it flags at
+most one anomaly, the timestamp test also flags legitimate activity peaks, and
+the score thresholds are set by hand for each dataset. In addition, the flood
+score combines event count and time spread into one number, so it cannot tell
+which of the two caused an alarm. In an early comparison on labeled reference
+logs, we also found that using one test as a hard filter for another drops
+real flood rows. These limits reflect general challenges of anomaly
+detection: the boundary between normal and anomalous behavior is often
+imprecise, what counts as an anomaly differs between domains, and labeled
+data is rarely available~\cite{chandola}. They suggest combining several signals
+explicitly, and measuring the result on labeled data.
+
+This report describes the first stage of that work, which targets exact
+floods. Its contributions are:
+\begin{itemize}
+  \item a layered detection model, in which four level 1 tests each supply one
+        dimension of evidence and a level 2 test reports a flood candidate only when
+        a configured combination of evidence agrees;
+  \item a modular profiling framework, in which tests are standalone modules
+        with a uniform, documented API, declared dependencies, and their own
+        configuration;
+  \item a generator of labeled synthetic datasets and an evaluation procedure
+        that scores any test by detection power and false alarms;
+  \item first experiments on exact floods injected into a real log.
+\end{itemize}
+
+Section~\ref{sec:model} presents the conceptual model,
+Section~\ref{sec:impl} the code structure and APIs, Section~\ref{sec:results}
+the experiments, and Section~\ref{sec:concl} the conclusions.

@@ -1,0 +1,196 @@
+% !TEX root = ../main.tex
+\section{Conceptual Model}
+\label{sec:model}
+
+\subsection{Data Model}
+\label{sec:model-data}
+
+Following~\cite{trim-runs}, a log is a table of $N$ rows. Each row holds
+values in a set of class columns $C$ and a timestamp. The values in a chosen
+subset $E \subseteq C$ form the \emph{event} of the row: two rows carry the
+same event when they agree on every column of $E$, where two empty values
+count as equal. By default $E = C$; any column can be excluded from $E$. The
+reference logs, collected by PushInfo~\cite{pushinfo}, have the class columns
+\code{scope}, \code{source}, \code{field}, \code{value}, and
+\code{signature}, and the timestamp column \code{updated}.
+
+We distinguish two kinds of flooding. An \emph{exact flood} repeats one event
+many times in a short period. A \emph{distributed flood} produces many rows
+that share some columns but differ in others; once the varying columns are
+excluded from $E$, it looks like an exact flood. Column exclusion is therefore
+part of the model. This report covers exact floods.
+
+\subsection{Layered Detection}
+\label{sec:model-layers}
+
+A single signal is rarely enough to call a flood. Heartbeat events repeat
+quickly, peak hours are busy, and some events are simply common. The original
+profiling~\cite{trim-runs} scores each test separately, each with its own
+threshold. Its code also computes a flood score, occurrences divided by the
+standard deviation of the timestamps, which mixes two
+different causes in one number: repetition and concentration in time.
+
+We therefore split detection into levels. A \emph{level 1} test looks at the
+data from one angle and reports \emph{suspicious units}. A unit is either an
+event or a time window, and it carries the evidence that made it suspicious.
+A \emph{level 2} test does not read the raw data. It reads level 1 units and
+reports a candidate only when a configured combination of signals agrees.
+
+Two principles guide the design. First, find candidates before measuring
+severity: the level 2 test answers only \emph{whether} something looks like
+a flood, not \emph{how bad} it is. Second, a false
+alarm costs more than a missed small event, because a flood is by definition
+significant. Level 2 therefore requires agreement between independent
+signals, and the combinations it accepts form a sensitivity setting that can
+be changed for other applications.
+
+\subsection{Level 1: Four Dimensions of Evidence}
+\label{sec:model-l1}
+
+Each level 1 test turns the data into a series of values, one per unit, and
+splits it with the clustering score of~\cite{trim-runs}, which flags a whole
+small cluster as outlying, as in cluster-based outlier
+detection~\cite{duan}. K-means with
+$K=2$~\cite{bishop} divides the series into two clusters. The one with fewer
+values is the small cluster, with mean $C_2$ and size $n_2$; the other has
+mean $C_1$ and size $n_1 \ge n_2$. Then
+\begin{equation}
+  F = \frac{|C_2 - C_1|}{\sigma}\left(1 - \frac{n_2}{n_1}\right),
+  \label{eq:score}
+\end{equation}
+where $\sigma$ is the population standard deviation of the whole series, and
+$F = 0$ when the series has fewer than two distinct values. A test flags the
+small cluster only when its mean is the higher one ($C_2 > C_1$) and $F$
+exceeds the test's cutoff. The score works on relative differences, so it does not depend on the
+scale of the values.
+
+Table~\ref{tab:l1} lists the four level 1 tests. Each supplies one dimension of
+evidence. \emph{Count} and \emph{rate} describe events and answer
+\emph{which} event is suspicious; \emph{volume} and \emph{repetition}
+describe one-hour time bins and answer \emph{when}. Adjacent flagged bins are
+merged into one window. The tests come in pairs that separate causes. Rate
+separates an event that arrives in a burst from one that is frequent but
+spread over the whole log. Repetition separates a window full of copies from
+a window that is only busy, such as a large legitimate transfer or a
+distributed flood.
+
+\begin{table}[t]
+  \centering
+  \caption{Level 1 tests and the evidence they supply}
+  \label{tab:l1}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Evidence & Value per unit & Unit \\
+    \midrule
+    count      & occurrences of the event          & event  \\
+    rate       & 1 / median gap between occurrences & event  \\
+    volume     & rows in the time bin              & window \\
+    repetition & rows $-$ distinct events in the bin & window \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Level 2: Flood Candidates}
+\label{sec:model-l2}
+
+The level 2 test combines the four dimensions of evidence (Fig.~\ref{fig:model}).
+An event flagged by the count or rate test is matched by its values. To give
+an event window evidence, it is linked to a volume or repetition window $w$
+when it is over-represented there. The \emph{enrichment} of event $e$ in $w$
+is
+\begin{equation}
+  \varepsilon(e,w) = \frac{n_w(e) / n_w}{n(e) / N},
+  \label{eq:enrich}
+\end{equation}
+where $n_w(e)$ and $n_w$ are the rows of $e$ and all rows in $w$, and $n(e)$
+is the number of rows of $e$ in the log. The event is linked, and gains the
+window's dimension of evidence, when $\varepsilon \ge \varepsilon_{\min}$ (2 by
+default). An ordinary event that grows with a peak hour keeps its usual
+share, so its enrichment stays near 1.
+
+A \emph{flood type} is a set of evidence dimensions, and a unit becomes a
+candidate of that type when it has every dimension in the set. The default types
+are \emph{event flood} (count + rate), \emph{window flood} (volume +
+repetition), \emph{dominant flood} (count + volume), and \emph{burst flood}
+(rate + volume). A type with only window dimensions produces window candidates,
+namely the times where all its windows overlap. The list of types is the
+sensitivity setting, and it is defined by the user in the test's
+configuration (Listing~\ref{lst:cfg}), not in the code. A type can be any
+combination of the four dimensions, so each user can choose how strict detection
+should be for their application. A strict user can keep a single type that
+requires all four dimensions, while a more permissive one can add further pairs,
+such as rate + repetition. One attack may appear both as an event and as a
+window candidate, and both are reported with references to each other.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[
+      font=\scriptsize,
+      box/.style={draw, rounded corners=2pt, align=center,
+                  minimum height=6mm, inner sep=2pt},
+      l1/.style={box, fill=blue!8, text width=17mm, minimum height=10mm},
+      l2/.style={box, fill=orange!12, text width=76mm},
+      cand/.style={box, fill=green!10, text width=30mm},
+      tn/.style={font=\tiny\ttfamily},
+      arr/.style={-{Stealth[length=1.6mm]}}]
+    \node[box, text width=62mm] (log) at (0,0)
+      {Log table: event columns $E$ + timestamp};
+    \node[l1] (c1) at (-30mm,-13mm)
+      {\textbf{count}\\{\tiny\ttfamily 1\_event\_\\uniqueness}};
+    \node[l1] (c2) at (-10mm,-13mm)
+      {\textbf{rate}\\{\tiny\ttfamily 1\_inter\_\\arrival}};
+    \node[l1] (c3) at (10mm,-13mm)
+      {\textbf{volume}\\{\tiny\ttfamily 1\_time\_\\dist}};
+    \node[l1] (c4) at (30mm,-13mm)
+      {\textbf{repetition}\\{\tiny\ttfamily 1\_event\_\\composition}};
+    \node[l2] (link) at (0,-26mm)
+      {Link flagged events to windows if $\varepsilon(e,w) \ge \varepsilon_{\min}$};
+    \node[l2] (types) at (0,-35mm)
+      {Flood types: event (count+rate), window (volume+repetition),\\
+       dominant (count+volume), burst (rate+volume)};
+    \node[cand] (ec) at (-20mm,-46mm) {Event candidates};
+    \node[cand] (wc) at (20mm,-46mm) {Window candidates};
+    \foreach \n in {c1,c2,c3,c4} {
+      \draw[arr] (log.south) -- (\n.north);
+      \draw[arr] (\n.south) -- (\n.south |- link.north);
+    }
+    \draw[arr] (link) -- (types);
+    \draw[arr] (ec.north |- types.south) -- (ec.north);
+    \draw[arr] (wc.north |- types.south) -- (wc.north);
+    \node[anchor=west, font=\scriptsize\bfseries, rotate=90]
+      at (-41mm,-17mm) {Level 1};
+    \node[anchor=west, font=\scriptsize\bfseries, rotate=90]
+      at (-41mm,-39mm) {Level 2};
+  \end{tikzpicture}
+  \caption{Layered detection. Each level 1 test supplies one dimension of evidence
+  about events or time windows; level 2 links them and reports a candidate
+  when a configured combination of evidence is present.}
+  \label{fig:model}
+\end{figure}
+
+\subsection{Evaluation Model}
+\label{sec:model-eval}
+
+Real logs have no labels, so the tests are evaluated on synthetic data. Rows
+sampled from a reference log form the background, and floods with a chosen
+event, rate, duration, and start time are injected into it. The generator
+records which rows belong to which attack.
+
+Results are scored by unit type, so a new test needs no scoring code. An event
+unit hits an attack when its values equal one of the attack's events. A window
+unit hits an attack when it contains at least a fraction $h$ of the attack's
+rows ($h = 0.5$). A window with fewer attack rows is ignored: it counts
+neither as a detection nor as a false alarm. Since false alarms matter more
+than misses, the two are reported separately:
+\begin{itemize}
+  \item \emph{Detection power} $P$: detected attacks over injected attacks,
+        pooled over random seeds.
+  \item \emph{False alarms}: the mean number of false units per run, and the
+        \emph{false alarm rate}, the share of runs with at least one false
+        unit. Both are best measured on background-only data.
+\end{itemize}
+Secondary measures are the unit precision and, for windows that hit an attack,
+the \emph{coverage} (attack rows found over attack rows) and \emph{purity}
+(attack rows over window rows). A test that is skipped gives no result, never
+a negative one.

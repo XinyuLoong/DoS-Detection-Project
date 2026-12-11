@@ -1,0 +1,18 @@
+% !TEX root = ../main.tex
+\section{Conclusions}
+\label{sec:concl}
+
+We extended the profiling of TRIM into a layered flood detector. Each level 1
+test supplies one dimension of evidence, and level 2 reports a flood only when the
+evidence agrees. The framework lets tests be added, configured, and chained
+without changing other code, and labeled synthetic data makes their behavior
+measurable. On exact floods, level 2 detects every 12-hour flood from 100
+rows per hour on and every 1-hour flood of 700 rows per hour. On clean data
+it raises fewer false alarms than any level 1 test that raises them, and all
+of them come from one real burst in the log. The two-cluster score remains the weak
+point, since a moderate flood can make ordinary busy hours look suspicious.
+Next steps add higher levels on top of level 2: a severity test that ranks
+candidates by how bad they are and groups the event and window candidates of
+one attack, and distributed flood detection, which keeps the candidates that
+stay stable when one or two columns are excluded. The parameter
+tuning loop will then choose the test parameters automatically.

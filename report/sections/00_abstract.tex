@@ -1,0 +1,20 @@
+% !TEX root = ../main.tex
+\begin{abstract}
+Flooding, in which one source writes the same or similar events far more often
+than usual, dilutes the information in large enterprise logs and can signal a
+denial-of-service attack. The profiling stage of the TRIM trimming package
+flags such anomalies with one clustering score per test, which finds at most
+one anomaly and cannot tell why an alarm was raised. We present a layered
+detector: four level 1 tests each measure one dimension of evidence (event count,
+repeat rate, window volume, and window repetition), and a level 2 test reports
+a flood candidate only when a configured combination of evidence agrees. The
+tests are standalone modules with a uniform API, and a generator of labeled
+synthetic datasets with an evaluation procedure measures their detection power
+and false alarms. On exact floods injected into a real log, level 2 detects
+all 12-hour floods from 100 rows per hour on. On clean data its false alarm
+rate is 0.40, against 0.45 to 1.0 for the level 1 tests that raise alarms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+flood detection, anomaly detection, layered profiling, synthetic data, data trimming
+\end{IEEEkeywords}
