@@ -165,6 +165,21 @@ class GenerationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing reference columns"):
             generate_dataset(self.reference.drop(columns="scope"), experiment())
 
+    def test_background_without_replacement(self):
+        config = experiment(background_rows=len(self.reference))
+        config["background"]["params"]["replace"] = False
+        data, report = generate_dataset(self.reference, config)
+        self.assertEqual(report["background"]["metadata"]["sampling"], "without_replacement")
+        assert_frame_equal(
+            data[self.reference.columns].sort_values("updated").reset_index(drop=True),
+            self.reference.sort_values("updated").reset_index(drop=True))
+        config["background"]["params"]["n_rows"] = len(self.reference) + 1
+        with self.assertRaisesRegex(ValueError, "exceeds"):
+            generate_dataset(self.reference, config)
+        config["background"]["params"]["replace"] = "no"
+        with self.assertRaisesRegex(ValueError, "true or false"):
+            generate_dataset(self.reference, config)
+
     def test_window_equal_to_reference_range_and_outside_warning(self):
         data, report = generate_dataset(self.reference, experiment(
             attack("a", "a", duration=3500, attack_start=None),

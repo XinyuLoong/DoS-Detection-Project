@@ -113,8 +113,11 @@ in the final sorted dataset.
 `truth_label`, `attack_type`, and `attack_id` record row provenance; they are not
 detector inputs. Exclude all three from profiling event fields. Background rows
 receive label 0 and an empty attack ID; injected rows receive label 1 and their
-instance ID. Sampling reference rows with replacement can introduce duplicates;
-the generator does not verify that the reference is attack-free. Input data must
+instance ID. The normal background samples reference rows with replacement by
+default (`replace: true`), which copies rows together with their timestamps and
+so creates exact duplicates (zero gaps between copies of one event). Set
+`replace: false` to sample without replacement; `n_rows` must then not exceed
+the reference rows. The generator does not verify that the reference is attack-free. Input data must
 not already contain the three reserved label columns. Unspecified non-event
 reference fields on attack rows are filled with missing values and reported.
 
