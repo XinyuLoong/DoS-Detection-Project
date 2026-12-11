@@ -49,9 +49,24 @@ Background reading: the two TRIM papers, `trim-models-v2.pdf` and `trim-runs-v2.
 | `bin/generation_runner.py` | Loads generator modules, resolves event groups, and builds one synthetic experiment. Writes a CSV and a JSON record of the effective parameters, seed, attack windows, and counts |
 | `lib/generators/` | One folder per generator type (`normal`, `exact`, `distributed`), each with `g_config.py` (defaults) and `g_generate.py` (logic). Also holds `common.py` (shared helpers), `_template/`, and a README describing how to use them |
 | `etc/generation_config/` | YAML experiment configurations. `_template.yaml` is the default; the other files are ready-made experiments |
-| `tests/` | Unit tests for data generation |
+| `tests/` | Unit tests for data generation (`test_generation.py`) and evaluation (`test_evaluation.py`) |
 
-### 2.3 Other folders
+### 2.3 Evaluation on synthetic data
+
+| Path | Purpose |
+| --- | --- |
+| `bin/trim_evaluate.py` | Evaluation entry point (`-e` experiment config, `-v`, `-iter`). Normal profiling has no labels; this entry point scores the tests on labeled synthetic data |
+| `bin/evaluation_runner.py` | For every dataset and seed of an experiment: generates the data with `data_generate.py`, reads it with `trim_input`, runs the scheduled tests with `profile_runner` (or through `profile_iteration` with `-iter`), and scores each test's suspicious units against the injected attacks. Writes `runs.csv`, `attacks.csv`, `units.csv`, and `summary.csv` |
+| `etc/experiment_config/` | Experiment configurations: reference data, seeds, the window hit threshold `hit_min_coverage`, and a list of datasets, each given by a generation config file or written inline. `_template.yaml` is the template |
+
+Scoring works on unit types, not test names. An `event` unit hits an attack when its values equal one of the attack's events; a `time_window` unit hits an attack when it holds at least `hit_min_coverage` of the attack's rows (0.5 in the template). A window that holds fewer attack rows is ignored (`partial` in `units.csv`): it is neither a detection nor a false unit, and it is not counted in the unit totals. The main metrics are reported separately, because false positives matter more than missed small events:
+- **Detection power** (P): detected attacks / injected attacks, pooled over seeds.
+- **False alarms**: false units per run (`MeanFalseUnits`) and the share of runs with at least one false unit (`FalseAlarmRate`), measured best on background-only datasets.
+- Secondary: unit precision, and for the hitting windows the coverage (attack rows found / attack rows) and purity (attack rows / window rows).
+
+A skipped test gives no result, never a negative one. Row-level metrics are left for the trimming stage.
+
+### 2.4 Other folders
 
 | Folder | Purpose |
 | --- | --- |
@@ -62,7 +77,7 @@ Background reading: the two TRIM papers, `trim-models-v2.pdf` and `trim-runs-v2.
 | `helpers/` | Shell scripts for batch runs of TRIM model/strategy combinations |
 | other `bin/trim*.py` | The other TRIM pipeline stages: config, input, filter, model, and output |
 
-### 2.4 Quick start
+### 2.5 Quick start
 
 ```bash
 # Profile a reference dataset
@@ -78,6 +93,9 @@ python3 input/data_generate.py -i input/history_scram-0f.csv \
 # Profile synthetic data. Label columns must be excluded from the event definition.
 python3 bin/trim_profile.py -i synthetic_exact_two_events.csv -t updated \
   -x truth_label -x attack_type -v 1
+
+# Evaluate the scheduled tests on labeled synthetic data (etc/experiment_config/_template.yaml)
+python3 bin/trim_evaluate.py -e _template -v 1
 ```
 
 ---
@@ -175,12 +193,16 @@ python3 bin/trim_profile.py -i synthetic_exact_two_events.csv -t updated \
 - **Update 19:** Two fixes in the `1_*` tests. (1) `1_event_uniqueness` and `1_inter_arrival` grouped events with the pandas default `dropna=True`, so rows with an empty event field were silently left out, while the time tests kept them. Both now use `dropna=False`, so an empty field is part of the event pattern in all four tests. Level 2 must treat two empty values as equal when it matches `values` to rows. (2) `1_time_dist` and `1_event_composition` selected window rows with `timestamp < end`, but `np.histogram` puts the last bin edge into the last bin, so a window ending there lost the rows on that edge (common with short data, where the bin width shrinks to 1). Both tests now use the new `tlib.rows_in_window()`, which keeps that edge. The four datasets give identical results; constructed cases confirm the fixes (an attack event with an empty field is now flagged by both event tests; a last-bin window keeps 900 of 900 rows instead of 600).
 - **Update 20:** Added the level 2 test `2_flood_candidates`, created from `_template`. It reads which level 1 test supplies each kind of evidence (`count`, `rate`, `volume`, `repetition`) from its YAML and checks that each is a declared dependency. Events flagged by the count and rate tests are linked to volume and repetition windows when their enrichment (share in the window / share in all rows) is at least `link_min_enrichment` (2.0). The reported combinations are configured as `flood_types`; the defaults are `event_flood` (count + rate), `window_flood` (volume + repetition), `dominant_flood` (count + volume), and `burst_flood` (rate + volume). Editing `flood_types` is the sensitivity setting. Candidates reuse the level 1 unit types (`event`, `time_window`) with added fields, and an attack seen as both an event and a window candidate is reported twice with cross-references. Skipped level 1 tests count as no evidence. `profile_levels` now runs the four `1_*` tests at `l1` and `2_flood_candidates` at `l2`; `event_uniqueness`, `time_dist`, `row_dup`, and `flood_score` stay in `lib/tests` but are not scheduled. Results: `synthetic_exact_one_event` gives a `burst_flood` event and a `window_flood` window; `synthetic_exact_two_events` gives both attack events with `event_flood`, `dominant_flood`, and `burst_flood` plus their two `window_flood` windows; `synthetic_normal` and `history_scram-df` give no candidates (the `t68.rgt` background burst has only rate + repetition evidence, and the distributed flood in `history_scram-df` has busy windows without repetition). Custom combinations, different time bins in the two window tests, missing timestamps, an event with an empty field, and invalid configurations were checked.
 
+### H. Evaluation
+- **Update 21:** Added a separate evaluation entry point, `bin/trim_evaluate.py`, with `bin/evaluation_runner.py` and `etc/experiment_config/_template.yaml`. No existing file was changed. An experiment lists the reference data, the seeds, the window hit threshold (`hit_min_coverage`), and the datasets to generate (an existing generation config or one written inline). Each run reuses the existing code: `data_generate.py` generates the data, `trim_input.read_input_dataset()` reads it, `profile_runner.run_profile_tests()` runs the scheduled tests (through `profile_iteration.run_iteration()` with `-iter`, ready for the iteration loop), and the label columns are excluded as with `-x`. Each test is scored by unit type, so new tests are scored without changes: an event unit hits an attack by its values, and a window unit hits an attack when it holds at least `hit_min_coverage` of the attack's rows; a window below the threshold is ignored, so a window that only touches an attack counts neither as a detection nor as a false alarm. Metrics: detection power, false alarms (false units per run and false alarm rate), unit precision, and window coverage and purity. Outputs per experiment: the configurations used, per-run data and test outputs, and `runs.csv`, `attacks.csv`, `units.csv`, `summary.csv`. 13 unit tests cover matching (including the coverage threshold), scoring, summaries, config validation, and a small end-to-end run with and without `-iter`. First results (seeds 1–2 or 1–3): with 10,000 background rows, a 500-row exact attack and the two-event dataset are detected by `2_flood_candidates` in every run with no false units; on background-only data `1_inter_arrival` reports false units in every run (mostly `t68.rgt`) and `2_flood_candidates` none; a 300-row distributed attack is not detected at level 2, as expected.
+
 ---
 
 ## 5. Current State and Known Issues
 
 **In progress:**
 - `profile_levels` runs the four `1_*` tests at `l1` and `2_flood_candidates` at `l2`. Next: the severity test (`2_flood_severity`), which also groups an attack's event and window candidates.
+- `bin/trim_evaluate.py` scores the scheduled tests on labeled synthetic data. Next: design the experiments (attack size, background density, seeds) to measure detection power and false alarms. Background sampling with replacement copies rows with their timestamps, so a background larger than the reference has many exact duplicates.
 
 ## 6. Maintaining This Document
 

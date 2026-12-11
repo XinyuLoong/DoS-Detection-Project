@@ -1,0 +1,47 @@
+# Experiment template for bin/trim_evaluate.py.
+#
+# Copy this file to etc/experiment_config/<experiment>.yaml and edit it; the
+# file name is the experiment name. Run from any directory:
+#    python3 bin/trim_evaluate.py -e <experiment> -v 1
+#
+# Every dataset is generated once per seed, profiled with the tests scheduled
+# in etc/trim_config.yaml (profile_levels), and scored against its injected
+# attacks. Relative paths are resolved from the project directory.
+
+# Flood-free reference data that every dataset is sampled from.
+reference: input/history_scram-0f.csv
+
+# Each dataset is generated once per seed; the seed replaces the generation
+# config's own seed. More seeds give a finer detection power (20 seeds: steps of 0.05).
+seeds: [1, 2, 3]
+
+# A time_window unit hits an attack only when it holds at least this share of
+# the attack's rows (> 0 and <= 1). A window that holds fewer attack rows is
+# ignored: it is neither a detection nor a false unit. Event units hit by value.
+hit_min_coverage: 0.5
+
+# Each dataset needs a unique id (letters, digits, "_"; used as a folder name)
+# and exactly one of:
+#    generation_config: an existing file in etc/generation_config/
+#    generation: a generation config written here, with the same keys
+# Use attack ids that are not plain numbers (attack_1, not 1).
+datasets:
+  - id: normal_10k
+    generation_config: etc/generation_config/generation_normal.yaml
+
+  - id: exact_500
+    generation:
+      timestamp_column: updated
+      event_columns: [scope, source, field, value, signature]
+      background:
+        type: normal
+        params:
+          n_rows: 10000
+      attacks:
+        - id: attack_1
+          type: exact
+          event_group: target_a
+          params:
+            n_rows: 500
+            duration: 60
+            attack_start: null
