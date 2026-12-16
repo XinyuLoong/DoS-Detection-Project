@@ -1,0 +1,6 @@
+Dataset,Test,Runs,CompletedRuns,DetectedAttacks,TotalAttacks,DetectionPower,FalseAlarmRuns,FalseAlarmRate,MeanFalseUnits,MeanUnitPrecision
+background_38k,1_event_uniqueness,20,20,0,0,,0,0.0,0.0,
+background_38k,1_inter_arrival,20,20,0,0,,20,1.0,2.05,0.0
+background_38k,1_time_dist,20,20,0,0,,9,0.45,1.6,0.0
+background_38k,1_event_composition,20,20,0,0,,16,0.8,0.8,0.0
+background_38k,2_flood_candidates,20,20,0,0,,8,0.4,0.75,0.0

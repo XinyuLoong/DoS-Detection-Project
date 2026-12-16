@@ -1,0 +1,3 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,event_flood;dominant_flood;burst_flood,count;rate;volume;repetition,4,8404,1704754800,1704798000,5.571266081549692,hosts,fdi739.sgzn.isa.kja,groupOS,cknyzaj,@784.8.771.31
+time_window,window_flood,volume;repetition,2,8303,1704754800,1704798000,,,,,,

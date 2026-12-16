@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "seed": 6,
+  "timestamp_column": "updated",
+  "event_columns": [
+    "scope",
+    "source",
+    "field",
+    "value",
+    "signature"
+  ],
+  "reference_rows": 77000,
+  "total_rows": 38600,
+  "experiment_config": {
+    "timestamp_column": "updated",
+    "event_columns": [
+      "scope",
+      "source",
+      "field",
+      "value",
+      "signature"
+    ],
+    "background": {
+      "type": "normal",
+      "params": {
+        "n_rows": 38500,
+        "replace": false
+      }
+    },
+    "attacks": [
+      {
+        "id": "attack_1",
+        "type": "exact",
+        "event_group": "target",
+        "params": {
+          "n_rows": 100,
+          "duration": 3600,
+          "attack_start": null
+        }
+      }
+    ],
+    "seed": 6
+  },
+  "background": {
+    "type": "normal",
+    "params": {
+      "n_rows": 38500,
+      "replace": false
+    },
+    "generated_rows": 38500,
+    "metadata": {
+      "sampling": "without_replacement"
+    },
+    "warnings": []
+  },
+  "attacks": [
+    {
+      "type": "exact",
+      "params": {
+        "n_rows": 100,
+        "duration": 3600,
+        "attack_start": null
+      },
+      "generated_rows": 100,
+      "metadata": {
+        "attack_start": 1691292973,
+        "attack_end_exclusive": 1691296573
+      },
+      "warnings": [],
+      "id": "attack_1",
+      "event_group": "target"
+    }
+  ],
+  "event_groups": [
+    {
+      "type": "exact",
+      "event_group": "target",
+      "selection_params": {},
+      "events": [
+        {
+          "scope": "users",
+          "source": "vzkzgro",
+          "field": "cmuFamilyName",
+          "value": "Tkzgro",
+          "signature": "gjsot@784.8.98.701"
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "input_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/history_scram-0f.csv",
+  "output_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/output/e1_exact_flood__26-12-10-19-37_total/exact_1h_100ph/seed_6/synthetic.csv"
+}

@@ -1,0 +1,3 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume;repetition,3,704,1681095600,1681099200,55.68181818181818,hosts,raie.inks.isa.kja,loginfrom,30.765.819.745,@784.8.884.79
+time_window,window_flood,volume;repetition,2,658,1681095600,1681099200,,,,,,

@@ -1,0 +1,4 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume;repetition,3,132,1723528800,1723532400,138.21428571428572,hosts,t68.rgt,loginfrom,zsad_7486038_.,@784.8.80.720
+time_window,window_flood,volume;repetition,2,190,1681095600,1681099200,,,,,,
+time_window,window_flood,volume;repetition,2,140,1723528800,1723532400,,,,,,

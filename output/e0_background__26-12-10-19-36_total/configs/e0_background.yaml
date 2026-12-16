@@ -1,0 +1,24 @@
+# E0: false alarms on flood-free background.
+#
+# Every seed draws a different half of the flood-free reference without
+# replacement, so no row is copied (copies share a timestamp and look like a
+# high repeat rate). Every flagged unit is a false unit; the summary gives each
+# test's false alarm rate and mean false units.
+#    python3 bin/trim_evaluate.py -e e0_background -v 1
+
+reference: input/history_scram-0f.csv
+
+seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+
+hit_min_coverage: 0.5
+
+datasets:
+  - id: background_38k
+    generation:
+      timestamp_column: updated
+      event_columns: [scope, source, field, value, signature]
+      background:
+        type: normal
+        params:
+          n_rows: 38500      # half of the 77,000 reference rows
+          replace: false

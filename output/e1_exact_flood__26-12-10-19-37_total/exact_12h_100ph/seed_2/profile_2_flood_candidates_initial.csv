@@ -1,0 +1,5 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume;repetition,3,136,1723528800,1723532400,134.89861853832443,hosts,t68.rgt,loginfrom,zsad_7486038_.,@784.8.80.720
+event,burst_flood,rate;volume;repetition,3,1200,1711533600,1711576800,31.641444713478613,users,kgxmakrr,RT-ticket,PHYS__74236,xz-sgormgzk@gjsot.siy.isa.kja
+time_window,window_flood,volume;repetition,2,1239,1711533600,1711576800,,,,,,
+time_window,window_flood,volume;repetition,2,132,1723528800,1723532400,,,,,,

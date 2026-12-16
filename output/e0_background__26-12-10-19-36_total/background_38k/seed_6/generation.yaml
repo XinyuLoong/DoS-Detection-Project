@@ -1,0 +1,13 @@
+timestamp_column: updated
+event_columns:
+- scope
+- source
+- field
+- value
+- signature
+background:
+  type: normal
+  params:
+    n_rows: 38500
+    replace: false
+seed: 6

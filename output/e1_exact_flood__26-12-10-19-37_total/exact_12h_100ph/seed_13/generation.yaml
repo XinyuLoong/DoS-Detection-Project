@@ -1,0 +1,21 @@
+timestamp_column: updated
+event_columns:
+- scope
+- source
+- field
+- value
+- signature
+background:
+  type: normal
+  params:
+    n_rows: 38500
+    replace: false
+attacks:
+- id: attack_1
+  type: exact
+  event_group: target
+  params:
+    n_rows: 1200
+    duration: 43200
+    attack_start: null
+seed: 13

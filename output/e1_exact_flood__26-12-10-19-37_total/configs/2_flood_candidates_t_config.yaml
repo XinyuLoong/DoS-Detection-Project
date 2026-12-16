@@ -1,0 +1,33 @@
+info:
+  # Must match the test directory name.
+  name: "2_flood_candidates"
+  # Describes the intended level; profile_levels controls actual scheduling.
+  level: "l2"
+  description: "Combine level 1 event and time-window evidence into flood candidates of configurable types."
+  # Every test named in params.evidence_tests must be listed here.
+  dependencies: ["1_event_uniqueness", "1_inter_arrival", "1_time_dist", "1_event_composition"]
+  supports_iteration: true
+
+params:
+  # Level 1 test that supplies each kind of evidence. The four kinds are fixed:
+  # count and rate come from suspicious "event" units, volume and repetition
+  # from suspicious "time_window" units.
+  evidence_tests:
+    count: "1_event_uniqueness"        # high occurrence count
+    rate: "1_inter_arrival"            # high repeat rate
+    volume: "1_time_dist"              # busy time window
+    repetition: "1_event_composition"  # repetitive time window
+
+  # Minimum enrichment (event share in the window / event share in all rows)
+  # for an event to be linked to a volume or repetition window (finite, > 0).
+  link_min_enrichment: 2.0
+
+  # Flood types. A candidate gets a type when it has every listed kind of
+  # evidence. A type that lists count or rate makes event candidates; a type
+  # with only volume and/or repetition makes time-window candidates.
+  # Edit, remove, or add combinations to change what is reported.
+  flood_types:
+    event_flood: [count, rate]
+    window_flood: [volume, repetition]
+    dominant_flood: [count, volume]
+    burst_flood: [rate, volume]

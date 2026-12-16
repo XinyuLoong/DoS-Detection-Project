@@ -1,0 +1,3 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume;repetition,3,700,1709028000,1709031600,55.91411042944786,hosts,wck7.sgzn.isa.kja,loginfrom,784.8.779.788,@784.8.98.719
+time_window,window_flood,volume;repetition,2,652,1709028000,1709031600,,,,,,

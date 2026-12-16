@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "seed": 9,
+  "timestamp_column": "updated",
+  "event_columns": [
+    "scope",
+    "source",
+    "field",
+    "value",
+    "signature"
+  ],
+  "reference_rows": 77000,
+  "total_rows": 40900,
+  "experiment_config": {
+    "timestamp_column": "updated",
+    "event_columns": [
+      "scope",
+      "source",
+      "field",
+      "value",
+      "signature"
+    ],
+    "background": {
+      "type": "normal",
+      "params": {
+        "n_rows": 38500,
+        "replace": false
+      }
+    },
+    "attacks": [
+      {
+        "id": "attack_1",
+        "type": "exact",
+        "event_group": "target",
+        "params": {
+          "n_rows": 2400,
+          "duration": 43200,
+          "attack_start": null
+        }
+      }
+    ],
+    "seed": 9
+  },
+  "background": {
+    "type": "normal",
+    "params": {
+      "n_rows": 38500,
+      "replace": false
+    },
+    "generated_rows": 38500,
+    "metadata": {
+      "sampling": "without_replacement"
+    },
+    "warnings": []
+  },
+  "attacks": [
+    {
+      "type": "exact",
+      "params": {
+        "n_rows": 2400,
+        "duration": 43200,
+        "attack_start": null
+      },
+      "generated_rows": 2400,
+      "metadata": {
+        "attack_start": 1722290867,
+        "attack_end_exclusive": 1722334067
+      },
+      "warnings": [],
+      "id": "attack_1",
+      "event_group": "target"
+    }
+  ],
+  "event_groups": [
+    {
+      "type": "exact",
+      "event_group": "target",
+      "selection_params": {},
+      "events": [
+        {
+          "scope": "hosts",
+          "source": "ingxs0.vney.isa.kja",
+          "field": "loginfrom",
+          "value": "773.54.80.77",
+          "signature": "@784.8.779.886"
+        }
+      ],
+      "metadata": {}
+    }
+  ],
+  "input_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/input/history_scram-0f.csv",
+  "output_file": "/Users/longxinyu/Desktop/MISM/26summer/summer work/DoS-Detection-Project/output/e1_exact_flood__26-12-10-19-37_total/exact_12h_200ph/seed_9/synthetic.csv"
+}

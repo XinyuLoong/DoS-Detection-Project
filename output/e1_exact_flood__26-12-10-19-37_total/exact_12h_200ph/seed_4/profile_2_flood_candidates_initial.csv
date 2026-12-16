@@ -1,0 +1,5 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,dominant_flood,count;volume;repetition,3,2400,1709002800,1709046000,16.709042774086377,hosts,wck7.sgzn.isa.kja,loginfrom,784.8.779.788,@784.8.98.719
+event,burst_flood,rate;volume;repetition,3,142,1723528800,1723532400,131.4490972681728,hosts,t68.rgt,loginfrom,zsad_7486038_.,@784.8.80.720
+time_window,window_flood,volume;repetition,2,2408,1709002800,1709046000,,,,,,
+time_window,window_flood,volume;repetition,2,149,1723528800,1723532400,,,,,,

@@ -1,5 +1,4 @@
-# This pipeline performs profile iteration
-# for parameter tuning and model selection
+# This pipeline performs profile iteration for parameter tuning and model selection
 
 """Iteration entry point for the existing profiling workflow."""
 """

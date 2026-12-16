@@ -1,0 +1,2 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+time_window,window_flood,volume;repetition,2,700,1679367600,1679374800,,,,,,

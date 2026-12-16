@@ -1,0 +1,12 @@
+info:
+  name: "1_time_dist"
+  level: "l1"
+  description: "Profile timestamp density and find suspicious time windows."
+  dependencies: []
+  supports_iteration: true
+
+params:
+  # anomaly score threshold
+  td_anom_cutoff_score: 7.0
+  # time bin size (sec) for outlier analysis
+  time_bin: 3600

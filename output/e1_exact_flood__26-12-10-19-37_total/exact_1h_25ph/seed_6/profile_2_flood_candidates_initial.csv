@@ -1,0 +1,3 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume,2,136,1723528800,1723532400,123.16176470588235,hosts,t68.rgt,loginfrom,zsad_7486038_.,@784.8.80.720
+event,burst_flood,rate;volume,2,222,1723528800,1723532400,98.08558558558558,hosts,t68.rgt,userlogin,dogtminy,@784.8.80.720

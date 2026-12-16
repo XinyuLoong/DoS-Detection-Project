@@ -1,0 +1,6 @@
+UnitType,FloodTypes,Evidence,EvidenceCount,Rows,Start,End,MaxEnrichment,scope,source,field,value,signature
+event,burst_flood,rate;volume;repetition,3,1416,1723910400,1723953600,27.374078525087597,hosts,yatyvkgx.inks.isa.kja,userlogin,xusgt,@784.8.882.879
+event,burst_flood,rate;volume;repetition,3,143,1723528800,1723532400,118.72009569377991,hosts,t68.rgt,loginfrom,zsad_7486038_.,@784.8.80.720
+event,burst_flood,rate;volume;repetition,3,218,1723528800,1723532400,104.23406566875906,hosts,t68.rgt,userlogin,dogtminy,@784.8.80.720
+time_window,window_flood,volume;repetition,2,152,1723528800,1723532400,,,,,,
+time_window,window_flood,volume;repetition,2,1227,1723910400,1723953600,,,,,,

@@ -1,0 +1,10 @@
+info:
+  name: "1_event_uniqueness"
+  level: "l1"
+  description: "Profile event occurrence counts and find high-repeat event patterns."
+  dependencies: []
+  supports_iteration: true
+
+params:
+  # anomaly score threshold
+  eu_anom_cutoff_score: 20.0
